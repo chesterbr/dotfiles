@@ -6,15 +6,16 @@ project via `CLAUDE.md`. This repo is **public**: no IPs, MACs, keys, or anythin
 ## Two different "Bazzite" boxes
 
 I have two separate machines running Bazzite (the Fedora-based gaming distro). They are NOT the
-same host. Both may advertise themselves as `bazzite.local` on their own LAN, so never assume which
-one is meant: identify by location/hardware, and ask if it's ambiguous.
+same host. They are named `steam-br` and `steam-ca` (the suffix says which one), so never assume which
+one is meant: identify by name/hardware, and ask if it's ambiguous.
 
-- **Canada** = a Windows laptop I partitioned.
-- **Brazil** = a 16-inch MacBook.
+- **`steam-ca`** = a laptop that came with Windows, which I partitioned to install Bazzite. Until I rename it, it still advertises itself as
+  `bazzite.local`.
+- **`steam-br`** = a 16-inch MacBook.
 
-### Bazzite (Canada) — partitioned Windows laptop
+### `steam-ca` — laptop partitioned for Bazzite
 
-- **Reach:** mDNS `bazzite.local` on its LAN (dynamic IP). Chassis reports as a laptop.
+- **Reach:** mDNS on its LAN (dynamic IP): `bazzite.local` until renamed to `steam-ca.local`. Chassis reports as a laptop.
 - **SSH:** user `ksa`, key auth via the 1Password SSH agent (first connect may need a desktop
   approval; if signing fails, retry without `BatchMode`). `ksa` is in `wheel` but sudo requires a
   password, so there's no non-interactive root: for root changes, hand me the commands to run in a
@@ -32,12 +33,14 @@ one is meant: identify by location/hardware, and ask if it's ambiguous.
     auto-reconnect and wake the box back up. Wake stays armed, so a deliberate button press still
     wakes it. Confirmed working.
 
-### Bazzite (Brazil) — MacBook 16"
+### `steam-br` — MacBook 16"
 
-- A separate Bazzite install on a 16-inch MacBook (MacBookPro16,1), kept in Brazil.
+- A separate Bazzite install on a 16-inch MacBook (MacBookPro16,1), renamed from `bazzite` on 2026-12-05.
+- **Reach:** mDNS `steam-br.local` on its LAN, user `chester`; `ssh steam-br` via the alias in
+  the untracked `~/.ssh/config.local`.
 - **Wake-on-controller and faster resume:** files and install steps are in
   [`bazzite/macbookpro16-1/`](../bazzite/macbookpro16-1/README.md). Its Bluetooth adapter is not
-  on USB, so the Canada setup doesn't apply.
+  on USB, so the `steam-ca` setup doesn't apply.
 
 ## Hostinger VPS (production)
 

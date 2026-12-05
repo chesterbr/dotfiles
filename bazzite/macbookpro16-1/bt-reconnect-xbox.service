@@ -1,0 +1,10 @@
+[Unit]
+Description=Reconnect Xbox controllers after resume
+After=suspend.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/bt-reconnect-xbox.sh
+
+[Install]
+WantedBy=suspend.target
