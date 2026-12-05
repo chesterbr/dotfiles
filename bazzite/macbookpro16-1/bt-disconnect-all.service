@@ -1,0 +1,11 @@
+[Unit]
+Description=Disconnect all Bluetooth devices before sleep
+Before=sleep.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bt-disconnect-all.sh
+TimeoutStartSec=15
+
+[Install]
+WantedBy=sleep.target

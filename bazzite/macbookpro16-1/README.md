@@ -5,6 +5,8 @@ For this model only. These are system files, so `./install` does not link them.
 | File | Goes in | What it does |
 |---|---|---|
 | `90-bt-wake.rules` | `/etc/udev/rules.d/` | Lets a paired Bluetooth controller wake the machine. The internal adapter is on a serial port, so USB wake rules don't apply. |
+| `bt-disconnect-all.sh` | `/usr/local/bin/` | Disconnects all connected Bluetooth devices. |
+| `bt-disconnect-all.service` | `/etc/systemd/system/` | Runs that script before each sleep. Without it, an Xbox controller left connected starts searching when the machine sleeps, which wakes it again. |
 | `t2-cpu-sleep.service` | `/etc/systemd/system/` | Takes secondary CPUs offline before sleep and brings them back after. |
 
 Without the service, bringing the CPUs back during resume took about 48 s. In one test, the time
@@ -49,8 +51,10 @@ From this directory, on the MacBook:
 ```bash
 sudo cp 90-bt-wake.rules /etc/udev/rules.d/
 sudo cp t2-cpu-sleep.service /etc/systemd/system/
+sudo install -m 755 bt-disconnect-all.sh /usr/local/bin/
+sudo cp bt-disconnect-all.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable t2-cpu-sleep.service
+sudo systemctl enable t2-cpu-sleep.service bt-disconnect-all.service
 ```
 
 Reboot to apply the udev rule. The controller must be paired and allowed to wake the system
@@ -62,11 +66,12 @@ a resume `cat /sys/devices/system/cpu/online` should list all CPUs.
 
 ## Uninstall
 
-For the wake rule and the CPU service (the kernel argument is undone as shown above):
+For the wake rule and the services (the kernel argument is undone as shown above):
 
 ```bash
-sudo systemctl disable t2-cpu-sleep.service
-sudo rm /etc/systemd/system/t2-cpu-sleep.service /etc/udev/rules.d/90-bt-wake.rules
+sudo systemctl disable t2-cpu-sleep.service bt-disconnect-all.service
+sudo rm /etc/systemd/system/t2-cpu-sleep.service /etc/systemd/system/bt-disconnect-all.service \
+    /usr/local/bin/bt-disconnect-all.sh /etc/udev/rules.d/90-bt-wake.rules
 sudo systemctl daemon-reload
 ```
 
