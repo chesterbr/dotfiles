@@ -15,6 +15,7 @@ xbox_macs() {
 macs=$(xbox_macs)
 [ -z "$macs" ] && exit 0
 
+echo "resumed, lid $(cat /proc/acpi/button/lid/*/state 2>/dev/null | awk '{print $2}')"
 bluetoothctl --timeout "$WINDOW" scan le >/dev/null 2>&1 &
 scan_pid=$!
 trap 'kill $scan_pid 2>/dev/null' EXIT
@@ -26,7 +27,9 @@ while [ $SECONDS -lt "$WINDOW" ]; do
             echo "$mac connected after $SECONDS s"
             exit 0
         fi
-        timeout 10 bluetoothctl connect "$mac" >/dev/null 2>&1
+        out=$(timeout 10 bluetoothctl connect "$mac" 2>&1 | tail -1)
+        rssi=$(bluetoothctl info "$mac" | grep -o 'RSSI: .*')
+        echo "t=$SECONDS s: connect said '${out:-timed out}'; ${rssi:-not seen by scan}"
     done
     sleep 2
 done
