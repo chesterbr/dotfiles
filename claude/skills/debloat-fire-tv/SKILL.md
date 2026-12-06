@@ -41,7 +41,10 @@ no root or exploits, reversible, updates can undo it, their device and their res
    auto-install). On the TV: Settings > My Fire TV > About, click the device name 7 times, then
    Developer options > ADB debugging on. Get the IP from About > Network, then
    `adb connect <ip>:5555` and have the user accept the prompt on the TV. Use `adb -s <ip>:5555`
-   on every call, since other devices may be attached.
+   on every call, since other devices may be attached. On Linux, install with `sudo apt install adb`: a
+   `!` command can't prompt for the sudo password, so the user runs it in their own terminal.
+   `Connection refused` on 5555 means a wrong IP (the router's `.1` is a common mistake) or ADB debugging
+   off; `unauthorized` means the prompt on the TV is still waiting for approval.
 2. **Identify.** `getprop ro.product.model`, `ro.build.version.release`, `df /data`, and
    `MemTotal`/`MemAvailable` from `/proc/meminfo`. Search the web for the model code (what product it
    is, Fire OS version, RAM/storage) and for recent debloat reports for it or its closest sibling. A

@@ -14,6 +14,12 @@ candidates marked below as "accepted on AFTBAMR311". It rejected nothing as prot
 (not just standby) everything checked out: Home, Settings, remote, HDMI input switching, Prime Video, Netflix
 and Pluto TV (still signed in), and Wi-Fi reconnected by itself with `wifilocker` disabled.
 
+Also tested: **AFTKRT** (Fire TV Stick 4K Max 2nd gen, 2023; Fire OS 8 / Android 11; 1.7 GB RAM, about 12 GB
+`/data`), 2026-12-05. The OS accepted all of the first table (except `democontent.provider`, not installed)
+and these candidates: `wirelessmetrics.service`, `dp.logger`, `neo.minerva`, `ceviche`, `sneakpeek`,
+`ftvambient`, `wifilocker`. Not installed there: `perfcollection`, `recess`, `democontent.provider`. Nothing
+was refused as protected, and the three settings keys exist with default `1`. After a full restart all 16 packages stayed disabled, the settings stayed at `0`, and Home, HDMI, Prime Video, the remote and Wi-Fi worked.
+
 Disable with `adb shell pm disable-user --user 0 <pkg>`, undo with `adb shell pm enable <pkg>`.
 
 ## Disable (confirmed on AFTTI43)
