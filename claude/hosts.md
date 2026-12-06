@@ -38,9 +38,13 @@ one is meant: identify by name/hardware, and ask if it's ambiguous.
 - A separate Bazzite install on a 16-inch MacBook (MacBookPro16,1), renamed from `bazzite` on 2026-12-05.
 - **Reach:** mDNS `steam-br.local` on its LAN, user `chester`; `ssh steam-br` via the alias in
   the untracked `~/.ssh/config.local`.
+- **Setup from scratch:** `sudo hostnamectl set-hostname steam-br`, then the SSH alias above. SSH
+  goes through the 1Password agent, so a locked agent makes `ssh steam-br` hang or fail with
+  "agent refused operation": unlock it first.
 - **Wake-on-controller and faster resume:** files and install steps are in
   [`bazzite/macbookpro16-1/`](../bazzite/macbookpro16-1/README.md). Its Bluetooth adapter is not
-  on USB, so the `steam-ca` setup doesn't apply.
+  on USB, so the `steam-ca` setup doesn't apply. The Xbox controller also needs `Privacy=off` in
+  `/etc/bluetooth/main.conf` and a fresh pairing; the README explains why.
 
 ## Hostinger VPS (production)
 

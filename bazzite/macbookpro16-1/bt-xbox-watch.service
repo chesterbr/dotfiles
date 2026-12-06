@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep Xbox controllers connected (LE scan plus connect)
+After=bluetooth.service
+Wants=bluetooth.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/bt-xbox-watch.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

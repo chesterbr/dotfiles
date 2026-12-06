@@ -8,13 +8,33 @@ For this model only. These are system files, so `./install` does not link them.
 | `bt-disconnect-all.sh` | `/usr/local/bin/` | Disconnects all connected Bluetooth devices. |
 | `bt-disconnect-all.service` | `/etc/systemd/system/` | Runs that script before each sleep. Without it, an Xbox controller left connected starts searching when the machine sleeps, which wakes it again. |
 | `t2-cpu-sleep.service` | `/etc/systemd/system/` | Takes secondary CPUs offline before sleep and brings them back after. |
-| `bt-reconnect-xbox.sh` | `/usr/local/bin/` | After resume, scans for 30 s at most and connects any paired Xbox controller (matched by Microsoft's vendor ID). BlueZ does not re-arm its LE scan after a suspend, so an Xbox controller keeps blinking until something connects it. Switch Pro controllers reconnect on their own. |
-| `bt-reconnect-xbox.service` | `/etc/systemd/system/` | Runs that script after each resume. |
+| `bt-xbox-watch.sh` | `/usr/local/bin/` | Keeps paired Xbox controllers connected while the machine is awake or after a resume: keeps an LE scan running and connects the controller (matched by Microsoft's vendor ID) shortly after it advertises, giving BlueZ 10 s to do it first. Switch Pro controllers reconnect on their own. |
+| `bt-xbox-watch.service` | `/etc/systemd/system/` | Runs that script from boot. |
 
 Without the service, bringing the CPUs back during resume took about 48 s. In one test, the time
 from a controller button press to a picture went from about 73 s to 23 s. See
 [The resume that took a minute](https://kait2en.org/blog/the-resume-that-took-a-minute.html).
 A kernel fix may make the service unnecessary.
+
+## Xbox controller reconnection
+
+An Xbox controller (Bluetooth LE) pressed while the machine was awake or after a resume kept
+blinking for about 110 s and then gave up: the host started no connection. Attempts with
+`bluetoothctl connect` then failed with `le-connection-abort-by-local`, and `btmon` showed the
+adapter answering `LE Create Connection` with `Command Disallowed (0x0c)`, with no
+`LE Create Connection Cancel` ever sent. Neither restarting `bluetooth.service` nor resetting
+the adapter fixed it reliably.
+
+What fixed it was turning off LE privacy: in `/etc/bluetooth/main.conf` (a file from the Bazzite
+image), change `Privacy=device` to `Privacy=off`, restart `bluetooth.service`, then **pair the
+controller again** (an old pairing made with privacy on did not work). After that BlueZ
+reconnects the controller by itself in most cycles, and `bt-xbox-watch` covers the rest. In 15
+on/off cycles at different distances every one connected, in 2 to 6 s once the Bluetooth settings
+screen was closed (an open settings screen runs its own scan and was slower). Undo with
+`Privacy=device` and a restart.
+
+The kernel logs `hci0: unknown advertising packet type` constantly on this adapter. It looks
+harmless here.
 
 ## Thunderbolt driver (optional)
 
@@ -55,17 +75,19 @@ sudo cp 90-bt-wake.rules /etc/udev/rules.d/
 sudo cp t2-cpu-sleep.service /etc/systemd/system/
 sudo install -m 755 bt-disconnect-all.sh /usr/local/bin/
 sudo cp bt-disconnect-all.service /etc/systemd/system/
-sudo install -m 755 bt-reconnect-xbox.sh /usr/local/bin/
-sudo cp bt-reconnect-xbox.service /etc/systemd/system/
+sudo install -m 755 bt-xbox-watch.sh /usr/local/bin/
+sudo cp bt-xbox-watch.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable t2-cpu-sleep.service bt-disconnect-all.service bt-reconnect-xbox.service
+sudo systemctl enable t2-cpu-sleep.service bt-disconnect-all.service bt-xbox-watch.service
+sudo sed -i 's/^Privacy=device/Privacy=off/' /etc/bluetooth/main.conf
 ```
 
-Reboot to apply the udev rule. The controller must be paired and allowed to wake the system
-(`bluetoothctl info <address>` shows `WakeAllowed: yes`). An Xbox controller
-connects by itself about 3 s after the screen returns (`bt-reconnect-xbox`); Switch Pro controllers
-need a second button press once the machine is awake. To see what the hook did:
-`journalctl -u bt-reconnect-xbox.service -b`.
+Reboot to apply the udev rule and the `Privacy=off` change. Only then pair the controllers (an
+Xbox controller paired with privacy on does not reconnect reliably; see above), and make sure
+each is allowed to wake the system (`bluetoothctl info <address>` shows `WakeAllowed: yes`). An
+Xbox controller then connects by itself within seconds, after a resume too; Switch Pro
+controllers need a second button press once the machine is awake. To see what the watcher did:
+`journalctl -u bt-xbox-watch.service -b`.
 
 To check: `cat /sys/bus/serial/devices/serial0-0/power/wakeup` should print `enabled`, and after
 a resume `cat /sys/devices/system/cpu/online` should list all CPUs.
@@ -75,11 +97,12 @@ a resume `cat /sys/devices/system/cpu/online` should list all CPUs.
 For the wake rule and the services (the kernel argument is undone as shown above):
 
 ```bash
-sudo systemctl disable t2-cpu-sleep.service bt-disconnect-all.service bt-reconnect-xbox.service
+sudo systemctl disable t2-cpu-sleep.service bt-disconnect-all.service bt-xbox-watch.service
 sudo rm /etc/systemd/system/t2-cpu-sleep.service /etc/systemd/system/bt-disconnect-all.service \
-    /etc/systemd/system/bt-reconnect-xbox.service /usr/local/bin/bt-reconnect-xbox.sh \
+    /etc/systemd/system/bt-xbox-watch.service /usr/local/bin/bt-xbox-watch.sh \
     /usr/local/bin/bt-disconnect-all.sh /etc/udev/rules.d/90-bt-wake.rules
 sudo systemctl daemon-reload
 ```
 
-Reboot afterwards.
+To go back to the image's Bluetooth privacy setting, set `Privacy=device` in
+`/etc/bluetooth/main.conf`. Reboot afterwards.
