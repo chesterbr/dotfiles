@@ -63,17 +63,28 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/code/chesterbr/dotfiles/claude/notify.sh\" done"
+            "command": "\"$HOME/code/chesterbr/dotfiles/claude/notify.sh\""
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME/code/chesterbr/dotfiles/claude/notify.sh\""
           }
         ]
       }
     ],
     "Notification": [
       {
+        "matcher": "^(?!(idle_prompt|auth_success|elicitation_complete|elicitation_response)$)",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/code/chesterbr/dotfiles/claude/notify.sh\" attention"
+            "command": "\"$HOME/code/chesterbr/dotfiles/claude/notify.sh\""
           }
         ]
       }
