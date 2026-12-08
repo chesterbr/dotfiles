@@ -28,9 +28,8 @@ settings changes (from `/config`, `/model`, plugin installs), ask me where each 
 clear whether something is shared or local, ask. Auto-memory stays on one machine: a rule that every
 machine needs goes in this file.
 
-Mechanic on this machine: personal command files are symlinked into `~/.claude/commands/` from this
-repo, while work command files are regular files in the work repo, so a symlinked command is general
-and a regular-file command is work. This is a rule I apply whenever I touch config; it is not
+Mechanic on this machine: every command file in `~/.claude/commands/` is a symlink, and where it
+points says which kind it is: into this repo is general, into the work repo is work. This is a rule I apply whenever I touch config; it is not
 automatically enforced, since the general-vs-work call is a judgment.
 
 Voice convention: these configs are written in my voice - `I`/`me`/`my` = me (Chester), `you`/`your`
