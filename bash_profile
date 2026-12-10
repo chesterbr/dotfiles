@@ -246,6 +246,7 @@ fable() {
 prepend_to_path ~/bin
 prepend_to_path /usr/local/sbin
 prepend_to_path ~/.local/bin
+prepend_to_path ~/.sync-webdav/bin
 
 eval "$(rbenv init - bash)"
 
