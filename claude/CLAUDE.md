@@ -94,6 +94,9 @@ Durable, cross-context defaults for how I should work, on any machine and any pr
   oldest *visible* commit as the origin, so a result landing on a root commit or a shallow boundary
   (`git rev-parse --is-shallow-repository` is true) is a boundary, not an origin - cross-check with
   GitHub before attributing a PR or author.
+- When a task never reads or edits the working tree (a standup, a review queue, research), ignore
+  notices that local files changed, usually another session's edits: don't read, diff or comment on
+  them. A task that works on those files still takes the changes into account.
 
 **Model choice**
 
