@@ -30,6 +30,10 @@
         path: claude/commands/prepare-pr.md
         create: true
         force: true
+    ~/.claude/commands/session-name.md:
+        path: claude/commands/session-name.md
+        create: true
+        force: true
     ~/.claude/skills/debloat-fire-tv:
         path: claude/skills/debloat-fire-tv
         create: true
