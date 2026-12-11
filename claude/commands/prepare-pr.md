@@ -10,6 +10,9 @@ Rules:
 - For "description":
   - If you can put it in a short paragraph or two, go for it. Otherwise, consider an "**Issue:**", "**Cause:**", "**Solution:**" structure. The goal is that people don't get a gigantic/boring description, but once they read it they understand the problem and solution without needing to read the code.
   - Don't over-reference the code in the description; it's ok to mention a file or function name if it's important for understanding the issue or solution, but otherwise avoid it.
+- Before showing the drafts, do a last pass and say briefly what it changed:
+  - Text: shorter is better. Keep what tells reviewers what changed for the user, plus just enough for them to see it themselves in the visuals and the steps. Cut sections and callouts that don't earn their place, and fold a required mention (one a repo rule asks for) into a sentence instead of its own section.
+  - Code: every change in the diff is needed and reads clearly on its own. Comments explain why, never what; drop or trim any that restate the code, and re-run the affected checks after.
 - Don't create the PR or commit yet, just show the descriptions
 - Don't co-sign either the commit or PR
 - Don't create a PR unless explicitly told to do so
