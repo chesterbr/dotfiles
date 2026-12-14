@@ -18,10 +18,23 @@ foundation is still ordinary base branches; the native layer adds:
 
 Key facts to keep straight:
 
-- **Merging stays per-PR.** You can merge the whole stack, one PR, or part of it, but it is
-  bottom-up and yields the same history as merging each individually. There is **no single
-  combined merge or deploy** - each PR is its own merge/deploy. (Want one atomic deploy? That
-  is a single PR, or the merge queue - not a stack.)
+- **Merging is bottom-up, one commit per PR.** Merging a PR (top PR = whole stack) brings every
+  unmerged PR below it; history is the same as merging each one individually. The web merge box,
+  `gh stack merge` and the API (`POST .../pulls/{n}/merge-async`, the only API that merges
+  stacks) all go through the same server-side stack merge.
+- **Atomic only without a merge queue.** With no queue, the merge set lands in one all-or-nothing
+  operation. With a queue on the base branch, the queue "overrides everything": each PR becomes
+  its own queue entry, the queue picks the merge method, and PRs "may merge in separate groups".
+  So **no single combined merge or deploy** either way. One atomic deploy needs a single PR.
+- **Stacks in a merge queue (checked 2026-12-14).** Docs: entries are added in order; ejecting
+  one ejects every PR above it; a merge group may exceed its max size by 50% to keep a stack
+  together. Known bug (gh-stack Discussion #223, labelled `bug`, no fix or staff reply as of
+  2026-12-09): with squash, a stack deeper than the queue's max entries per group gets its upper
+  layers removed within minutes, the first as `invalid_merge_commit`, the rest as
+  `stack_out_of_order`. Hit it on 2026-12-14 with 6 layers and a max of 3: the bottom 2 stayed,
+  the top 4 were ejected. Workaround that works: let the lower layers merge, wait for GitHub to
+  restack, then enqueue the rest (in rounds no deeper than the group max). Re-enqueueing an
+  ejected child while its parent is still unmerged doesn't work.
 - Same-repo only (no cross-fork stacks); available in CLI/web/mobile/API; **not** GitHub
   Desktop; CI/checks and rules apply to each layer independently.
 - A stack's real payoff is **review/authoring** (each PR's diff shows only its own changes,
@@ -31,7 +44,8 @@ Key facts to keep straight:
 
 Make a stacked PR native without asking me. Two reasons, either enough: every layer is held to
 the trunk's review rules (below), and a native stack keeps open the option of merging the whole
-stack in one go (still bottom-up, one merge per PR) when the chance comes up. Adopt existing
+stack in one go (still bottom-up, one merge per PR; with a merge queue, see the bug above) when
+the chance comes up. Adopt existing
 branches with `gh stack init <parent-branch> <child-branch>`, then `gh stack submit --auto`. If
 `gh stack` is missing, install it (`gh extension install github/gh-stack`).
 
