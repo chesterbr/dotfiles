@@ -88,6 +88,14 @@
     description: Installing gitleaks release binary (Linux)
     stdout: true
     stderr: true
+  - command: |
+      # User-scope MCP servers live in ~/.claude.json (untracked), so register them here.
+      command -v claude &>/dev/null || exit 0
+      claude mcp get playwright-firefox &>/dev/null ||
+        claude mcp add -s user playwright-firefox -- npx @playwright/mcp@latest --browser firefox
+    description: Registering the Playwright Firefox MCP server for Claude Code
+    stdout: true
+    stderr: true
   - command: python3 claude/apply_settings.py
     description: Generating ~/.claude/settings.json (shared base + this machine's overrides)
     stdout: true

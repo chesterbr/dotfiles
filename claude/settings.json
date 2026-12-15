@@ -14,6 +14,7 @@
       "Edit(/private/tmp/**)",
       "Bash(~/code/chesterbr/dotfiles/claude/sync.sh push-now)",
       "mcp__plugin_playwright_playwright__*",
+      "mcp__playwright-firefox__*",
       "mcp__plugin_linear_linear__*",
       "mcp__plugin_slack_slack__*",
       "mcp__plugin_Notion_notion__*"
