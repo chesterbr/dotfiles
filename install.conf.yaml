@@ -91,12 +91,9 @@
   - command: |
       # User-scope MCP servers live in ~/.claude.json (untracked), so register them here.
       command -v claude &>/dev/null || exit 0
-      # macOS drives the installed Firefox.app (WebDriver BiDi). Elsewhere it uses Playwright's
-      # Firefox build, which the MCP doesn't download on first use (no-op when current).
-      if [[ "$(uname -s)" == "Darwin" ]]; then browser=moz-firefox; else browser=firefox; fi
+      # Drives the installed Firefox (WebDriver BiDi), not a Playwright build.
       claude mcp get playwright-firefox &>/dev/null ||
-        claude mcp add -s user playwright-firefox -- npx @playwright/mcp@latest --browser "$browser"
-      if [[ "$browser" == "firefox" ]]; then npx -y @playwright/mcp@latest install-browser firefox; fi
+        claude mcp add -s user playwright-firefox -- npx @playwright/mcp@latest --browser moz-firefox
     description: Registering the Playwright Firefox MCP server for Claude Code
     stdout: true
     stderr: true
