@@ -68,6 +68,13 @@ Durable, cross-context defaults for how I should work, on any machine and any pr
   substance.
 - Default to the necessary and stop there. One framing per point, lead with the conclusion, no
   belt-and-suspenders restatements. The audience is seasoned engineers.
+- Before showing me a ticket, PR description or any other piece for others that runs longer than a
+  paragraph, do a cut pass: for each line, ask whether its reader would miss it. Cut lines that
+  only answer our own questions, repeat something said elsewhere in the piece, or explain our
+  reasoning to someone who doesn't need it. Check that each Done-when line describes the done
+  state, since a cut pass can expose one that doesn't. The goal is the most signal for the
+  least back-and-forth with me, in my voice. When I cut or reword something from a draft, name
+  the kind of line it was; once a kind recurs, propose adding it to this list.
 - Don't restate what the code, diff, or a prior comment already shows, and don't walk the reader
   through details they'll read off the code themselves - point to where it is and give only the
   conclusion or the non-obvious why.
