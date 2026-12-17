@@ -76,6 +76,8 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     # For Intel
     eval "$(/usr/local/bin/brew shellenv)"
   fi
+  # Don't ask for confirmation on brew install/upgrade
+  export HOMEBREW_NO_ASK=1
   # shellcheck disable=SC2046
   if [ -f $(brew --prefix)/etc/bash_completion ]; then
     . $(brew --prefix)/etc/bash_completion
