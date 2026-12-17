@@ -188,6 +188,9 @@ voice, not a generic one:
   prescribe a fix. State a bug only when it contradicts the ticket, description, or spec, or errors.
 - In chat, report review findings as the exact comment text you'd post plus your verdict lean.
   Extras get one line each, at most two. No "what I checked" section unless I ask.
+- When we're deciding whether or what to reply in an existing PR thread, show the thread as the
+  web UI would: file and line, each comment in order with author and time (ET), quoted in full,
+  then my draft reply last, marked as mine. Skip it only for a trivial reply ("Done in <SHA>").
 
 ---
 
