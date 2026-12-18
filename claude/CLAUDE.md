@@ -86,6 +86,11 @@ Durable, cross-context defaults for how I should work, on any machine and any pr
 - Default to the smallest, most surgical change that solves the problem. No new patterns,
   abstractions, or "while we're here" refactors unless asked. If asked "could this be simpler?",
   treat it as a sign the simpler version should have been the first proposal.
+- When a judgment call about structure could go either way (a constant or a literal, a helper or
+  inline code, where something lives), check what sibling code in the repo does and follow it.
+  This applies both while writing code and when weighing a review suggestion. When it decides a
+  review reply, say what you found, so a declined suggestion doesn't come back from a human
+  reviewer.
 - For a reversible change that isn't user-facing yet, prefer building a parallel new version to
   compare against the old, then retiring the old, over mutating in place.
 - Before encoding a correction as a durable rule, look back over several older examples to confirm
