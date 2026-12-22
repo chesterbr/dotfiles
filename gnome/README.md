@@ -228,6 +228,19 @@ sed -i '/^\[Desktop Entry\]/a NoDisplay=true' ~/.local/share/applications/org.gn
 update-desktop-database ~/.local/share/applications
 ```
 
+**Cmd+Return for fullscreen:** Ghostty sees Cmd and Ctrl as the same modifier
+here, so add this inside the `SLICE_MARK_START: user_apps` marks in
+`~/.config/toshy/toshy_config.py`, then run `toshy-services-restart`:
+
+```python
+keymap("User overrides: Ghostty fullscreen", {
+    C("RC-Enter"):              C("C-Alt-Shift-Enter"),     # Toggle fullscreen
+}, when = lambda ctx:
+    cnfg.screen_has_focus and
+    hmp_is_term_ghostty(ctx)
+)
+```
+
 (Search may take a moment or a re-login to drop Ptyxis. `~/.inputrc` in the repo
 root also teaches bash's readline to treat Shift+Enter as a newline.)
 

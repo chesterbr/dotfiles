@@ -4,6 +4,12 @@
 # with them). To explore: `ghostty +show-config --default` lists every option,
 # and `ghostty +list-themes` previews color themes.
 
+# Fullscreen is Cmd+Return, leaving Ctrl+Return to programs (Claude Code uses it
+# to send a message now instead of queueing it). On Linux, Toshy turns Cmd+Return
+# into the chord below (see gnome/README.md); macOS binds Cmd+Return by default.
+keybind = ctrl+enter=unbind
+keybind = ctrl+alt+shift+enter=toggle_fullscreen
+
 # No transparency, ever. (This is already the default, but pin it so no theme or
 # future default can sneak it on.)
 background-opacity = 1
