@@ -39,6 +39,11 @@
         create: true
         force: true
 
+# quiet: log each step's description without its script
+- defaults:
+    shell:
+      quiet: true
+
 - shell:
   - command: |
       if [[ "$(uname -s)" != "Darwin" ]]; then exit 0; fi
@@ -47,6 +52,8 @@
         exit 1
       fi
       brew install git gh bash bash-completion rbenv ruby-build shellcheck gitleaks
+      # npx runs the Playwright MCP server; leave an existing Node alone
+      command -v npx &>/dev/null || brew install node
     description: Installing Homebrew packages (macOS)
     stdout: true
     stderr: true
@@ -72,8 +79,34 @@
       if [[ "$(uname -s)" != "Linux" ]]; then exit 0; fi
       if ! command -v apt-get &>/dev/null; then exit 0; fi
       sudo apt-get update
-      sudo apt-get install -y git gh bash-completion build-essential vim rbenv ruby-build shellcheck
+      sudo apt-get install -y git gh curl bash-completion build-essential vim rbenv ruby-build shellcheck
+      command -v npx &>/dev/null || sudo apt-get install -y nodejs npm
     description: Installing apt packages (Linux/Debian)
+    stdin: true
+    stdout: true
+    stderr: true
+  - command: |
+      # Swap Ubuntu's Firefox snap for Mozilla's .deb: Playwright can't drive the snap.
+      # Only acts where the `firefox` package is Ubuntu's snap shim; the snap and its profile stay.
+      command -v dpkg-query &>/dev/null || exit 0
+      dpkg-query -W -f='${Version}' firefox 2>/dev/null | grep -q snap || exit 0
+      set -e
+      key=$(mktemp)
+      curl -fsSL https://packages.mozilla.org/apt/repo-signing-key.gpg -o "$key"
+      if ! gpg -n -q --import --import-options import-show "$key" | grep -q 35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3; then
+        echo "Unexpected Mozilla signing key fingerprint, not installing"; exit 1
+      fi
+      sudo install -D -m 0644 "$key" /etc/apt/keyrings/packages.mozilla.org.asc
+      rm -f "$key"
+      printf '%s\n' 'Types: deb' 'URIs: https://packages.mozilla.org/apt' 'Suites: mozilla' 'Components: main' \
+        'Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc' | sudo tee /etc/apt/sources.list.d/mozilla.sources >/dev/null
+      printf '%s\n' 'Package: *' 'Pin: origin packages.mozilla.org' 'Pin-Priority: 1000' |
+        sudo tee /etc/apt/preferences.d/mozilla >/dev/null
+      sudo apt-get update
+      # Ubuntu's shim has a higher epoch, so apt counts this as a downgrade
+      sudo apt-get install -y --allow-downgrades firefox
+      echo "Firefox is now Mozilla's .deb. To keep your profile, see README.md before removing the snap."
+    description: Replacing the Firefox snap with Mozilla's package (Ubuntu)
     stdin: true
     stdout: true
     stderr: true
@@ -91,9 +124,18 @@
   - command: |
       # User-scope MCP servers live in ~/.claude.json (untracked), so register them here.
       command -v claude &>/dev/null || exit 0
+      command -v npx &>/dev/null || { echo "npx not found: install Node, then re-run ./install"; exit 0; }
       # Drives the installed Firefox (WebDriver BiDi), not a Playwright build.
-      claude mcp get playwright-firefox &>/dev/null ||
+      # On Linux, Playwright only looks for the snap, so name the binary. Re-registers if outdated.
+      want="--browser moz-firefox"
+      if [[ "$(uname -s)" == "Linux" ]]; then want="$want --executable-path /usr/bin/firefox"; fi
+      claude mcp get playwright-firefox 2>/dev/null | grep -qF -- "$want" && exit 0
+      claude mcp remove -s user playwright-firefox &>/dev/null
+      if [[ "$(uname -s)" == "Linux" ]]; then
+        claude mcp add -s user playwright-firefox -- npx @playwright/mcp@latest --browser moz-firefox --executable-path /usr/bin/firefox
+      else
         claude mcp add -s user playwright-firefox -- npx @playwright/mcp@latest --browser moz-firefox
+      fi
     description: Registering the Playwright Firefox MCP server for Claude Code
     stdout: true
     stderr: true

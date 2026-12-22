@@ -7,13 +7,14 @@ Just my dotfiles.　Not much to see here.
   - On a new mac:
     1. Install [Homebrew](https://brew.sh/)
     2. Clone this anywhere (e.g. `~/code/chesterbr/dotfiles`)
-    3. Run `./install` - symlinks dotfiles, installs Homebrew packages, and sets up Homebrew bash as default shell (will prompt for password)
+    3. Run `./install` - symlinks dotfiles, installs Homebrew packages (and Node, if missing), and sets up Homebrew bash as default shell (will prompt for password)
     4. `ssh-add --apple-use-keychain ~/.ssh/id_KEYTYPE` to add the ssh key passphrase to the Keychain (only needed once; bash_profile auto-adds ed25519 on new sessions)
     5. Claude Code: `./install` already generated `~/.claude/settings.json` and symlinked `~/.claude/CLAUDE.md` and the personal commands. On first Claude run, if official plugins report "marketplace not found", run `/plugin marketplace add anthropics/claude-plugins-official` once. See [`claude/README.md`](claude/README.md).
   - On a new Linux box (e.g. Ubuntu):
     1. Clone this anywhere (e.g. `~/code/chesterbr/dotfiles`)
     2. Copy `~/.ssh/id_ed25519{,.pub}` over from another machine (used for both GitHub auth and commit signing; `gitconfig` sets `commit.gpgsign = true`)
-    3. Run `./install` - symlinks dotfiles and apt-installs packages (will prompt for sudo password)
+    3. Run `./install` - symlinks dotfiles and apt-installs packages, including Node if missing (will prompt for sudo password)
+       - On Ubuntu this also replaces the Firefox snap with [Mozilla's package](https://support.mozilla.org/kb/install-firefox-linux). To keep the snap's profile: close Firefox, run `mkdir -p ~/.config/mozilla && mv ~/.config/mozilla/firefox{,.bak}; cp -a ~/snap/firefox/common/.mozilla/firefox ~/.config/mozilla/; rm -f ~/.config/mozilla/firefox/*/{lock,compatibility.ini}` (skip the `mv` if there's no such directory), check the new Firefox has your data, then `sudo snap remove firefox` and pin the new Firefox to the dock
     4. `gh auth login` then `gh auth setup-git`, if `~/.gitconfig`'s `[credential]` blocks aren't already working
     5. (Optional) Apply the Mac-like desktop tweaks (Firefox theme, Toshy keyboard, dock, window controls) — see [`gnome/README.md`](gnome/README.md)
     6. Claude Code: same as the mac step 5 above.

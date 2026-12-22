@@ -107,8 +107,8 @@ behind, possibly by several versions. Safe to run interactively:
      (never push it), saves uncommitted changes as a patch under `~/.cache/`, and moves the
      checkout onto the remote. Then reapply by hand only the generic local-only changes
      (`git diff <backup-branch> HEAD`).
-3. `../install` to refresh the symlinks and install any new tooling (on Linux this also installs
-   `gitleaks`, used by the commit secret scan).
+3. `../install` to refresh the symlinks and install any new tooling (Node, if missing, for the
+   Playwright MCP server, and on Linux `gitleaks` for the commit secret scan).
 4. Verify: `~/.claude/CLAUDE.md` is a symlink into this repo, `~/.claude/settings.json` is a regular
    generated file (`claude/apply_settings.py --check` prints nothing), the
    working tree is clean and up to date with `origin/main`, and a Claude session starts cleanly.

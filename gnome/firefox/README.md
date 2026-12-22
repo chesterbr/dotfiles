@@ -25,10 +25,11 @@ randomized (e.g. `nhhsznfg.default-1783701094882`). This block figures both out:
 # Point at your dotfiles clone (adjust if you cloned elsewhere)
 REPO_FF="$HOME/code/chesterbr/dotfiles/gnome/firefox"
 
-# 1. Locate the Firefox data dir: snap (Ubuntu default), then apt/.deb, then flatpak
+# 1. Locate the Firefox data dir: apt/.deb (what ./install sets up), then snap, then flatpak
 for d in \
-  "$HOME/snap/firefox/common/.mozilla/firefox" \
+  "$HOME/.config/mozilla/firefox" \
   "$HOME/.mozilla/firefox" \
+  "$HOME/snap/firefox/common/.mozilla/firefox" \
   "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"; do
   [ -f "$d/profiles.ini" ] && FF_DIR="$d" && break
 done
