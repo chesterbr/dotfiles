@@ -13,6 +13,7 @@ domains, LAN addresses, peer list, DDNS token) live outside this repo, in a priv
 |---|---|
 | `<BOX_HOST>` | Hostname of the Pi (e.g. `vpn-<city>`) |
 | `<IP_LAN>` | Static LAN address reserved for the Pi in the gateway's DHCP |
+| `<LAN_SUBNET>` | The home LAN in CIDR form (e.g. `192.168.1.0/24`) |
 | `<IP_WAN>` | Public IPv4 of the home connection |
 | `<DOMINIO_DDNS>` | DuckDNS subdomain for this home |
 | `<TOKEN_DDNS>` | DuckDNS token (secret, never in the repo) |
@@ -82,7 +83,7 @@ These are deliberate. Change them only with a reason, and record the change in t
    sudo apt install -y ufw
    sudo ufw default deny incoming
    sudo ufw default allow outgoing
-   sudo ufw allow from 10.0.0.0/24 to any port 22 proto tcp
+   sudo ufw allow from <LAN_SUBNET> to any port 22 proto tcp
    sudo ufw allow 51820/udp
    sudo ufw route allow in on wg0 out on eth0
    sudo ufw enable

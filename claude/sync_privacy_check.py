@@ -127,6 +127,13 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def flagged_phrases(reason):
+    """The phrases a "private" verdict quoted, split at elisions so each piece can be found verbatim."""
+    quotes = re.findall(r'"([^"]+)"', reason) + re.findall(r"'([^']+)'", reason)
+    pieces = (piece.strip(" .,;:") for q in quotes for piece in re.split(r"\.\.\.|\u2026", q))
+    return sorted({piece for piece in pieces if len(piece) >= 12})
+
+
 def memory(files, extra):
     cache, to_check, excluded = load_cache(), [], []
     for path in files:
@@ -139,6 +146,18 @@ def memory(files, extra):
             to_check.append(path)
     if to_check:
         for path, (verdict, reason) in classify(to_check, rules_text(extra), "my employer's org").items():
+            # A flag sticks to the file name: a later "ok" on edited content counts only once the
+            # flagged phrases are gone (the classifier can flip between runs), or after `allow`.
+            flag_key = f"flagged:{Path(path).name}"
+            if verdict == "private":
+                cache[flag_key] = {"phrases": flagged_phrases(reason)}
+            elif flag_key in cache:
+                text = Path(path).read_text()
+                left = [phrase for phrase in cache[flag_key]["phrases"] if phrase in text]
+                if left:
+                    verdict, reason = "private", f'still has text flagged earlier: "{left[0]}"'
+                else:
+                    del cache[flag_key]
             cache[digest(path)] = {"verdict": verdict, "reason": reason}
             if verdict == "private":
                 excluded.append(path)
@@ -169,6 +188,7 @@ def allow(files):
     cache = load_cache()
     for path in files:
         cache[digest(path)] = {"verdict": "ok", "reason": "allowed by hand"}
+        cache.pop(f"flagged:{Path(path).name}", None)
     save_cache(cache)
 
 

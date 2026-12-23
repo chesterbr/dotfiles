@@ -59,6 +59,8 @@ commit() {
 
 push() {   # SessionStart: integrate other machines first, then publish
   cd "$REPO_DIR"
+  local before
+  before="$(git rev-parse HEAD)"
   if ! git pull --ff-only -q; then
     if git merge-base HEAD @{u} >/dev/null 2>&1; then
       echo "dotfiles: pull is NOT fast-forward (diverged from another machine). Reconcile by hand; skipping push." >&2
@@ -66,6 +68,12 @@ push() {   # SessionStart: integrate other machines first, then publish
       echo "dotfiles: this checkout and the remote share NO history (the remote was rewritten). Run '$0 recover', then reapply local-only changes by hand. Skipping push." >&2
     fi
     return 0
+  fi
+  # Commits pushed from elsewhere (another machine, a cloud session) skipped this machine's check
+  # and are already public: check them anyway and log a flag for the next privacy audit.
+  if [ "$before" != "$(git rev-parse HEAD)" ]; then
+    git diff "$before"..HEAD | python3 "$REPO_DIR/claude/sync_privacy_check.py" diff \
+      || echo "dotfiles: incoming commits flagged ($before..$(git rev-parse --short HEAD), already public, see above): fix and push a correction." >&2
   fi
   python3 "$REPO_DIR/claude/apply_settings.py" || echo "dotfiles: Claude settings not regenerated (see above)." >&2
   pull_only && return 0
