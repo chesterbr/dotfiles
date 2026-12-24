@@ -40,6 +40,11 @@
           },
           {
             "type": "command",
+            "command": "\"$HOME/code/chesterbr/dotfiles/claude/sync.sh\" alerts",
+            "timeout": 10
+          },
+          {
+            "type": "command",
             "command": "python3 \"$HOME/code/chesterbr/dotfiles/claude/apply_settings.py\" --check",
             "timeout": 10
           }

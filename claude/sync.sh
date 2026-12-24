@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 # Auto-sync these dotfiles across machines (work mac + personal mac/linux).
 #
 # Wired as Claude Code hooks in claude/settings.json (sessions fire on every machine):
 #   SessionStart -> sync.sh push    (pull latest ff-only, then push local commits)
+#   SessionStart -> sync.sh alerts  (print the problems earlier runs recorded, so the session raises them)
 #   SessionEnd   -> sync.sh commit  (commit tracked changes; fast, before the hook is killed)
+#
+# push and commit run as async hooks, so nobody sees their output: anything that needs a human goes
+# through alert(), which also records it for the next session start to show.
 #
 # This repo is PUBLIC on purpose (keeps secrets out of config). Guards:
 #   - commit stages TRACKED files only (git add -u), never `-A`: new/untracked files are
@@ -17,9 +21,20 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"   # .../dotfiles
 LOG="$HOME/.cache/dotfiles-sync.log"
+ALERTS="$HOME/.cache/dotfiles-sync-alerts"
+MODE="${1:-}"
 
 # The privacy check runs headless Claude, whose own session hooks would call back into this script.
 [ -n "${CLAUDE_SYNC_CLASSIFIER:-}" ] && exit 0
+
+alert() {
+  echo "dotfiles: $*" >&2
+  mkdir -p "$(dirname "$ALERTS")"
+  echo "$(date '+%Y-%m-%d %H:%M') sync.sh $MODE: $*" >> "$ALERTS"
+}
+
+# Without this, an unexpected failure (set -e) would end a hook run without a trace.
+trap 'alert "failed unexpectedly at line $LINENO (exit $?), see $LOG"' ERR
 
 # Scan staged changes; non-zero => a likely secret is present. Prefer gitleaks (fast,
 # comprehensive); fall back to a high-signal grep if it isn't installed.
@@ -49,9 +64,9 @@ commit() {
     return 0
   fi
   if ! secret_scan; then
-    echo "dotfiles: ABORTED - possible secret in staged changes. Inspect 'git diff --cached', fix, commit by hand." >&2
     git reset -q
-    return 1
+    alert "commit ABORTED - possible secret in tracked changes. Inspect 'git diff', fix, commit by hand."
+    return 0   # already alerted; a non-zero return would fire the ERR trap as well
   fi
   git commit -q -m "dotfiles backup $(date '+%Y-%m-%d %H:%M')"
   echo "dotfiles: committed tracked changes."
@@ -63,9 +78,9 @@ push() {   # SessionStart: integrate other machines first, then publish
   before="$(git rev-parse HEAD)"
   if ! git pull --ff-only -q; then
     if git merge-base HEAD @{u} >/dev/null 2>&1; then
-      echo "dotfiles: pull is NOT fast-forward (diverged from another machine). Reconcile by hand; skipping push." >&2
+      alert "pull is NOT fast-forward (diverged from another machine). Reconcile by hand with 'git pull' (merge) in $REPO_DIR; push skipped."
     else
-      echo "dotfiles: this checkout and the remote share NO history (the remote was rewritten). Run '$0 recover', then reapply local-only changes by hand. Skipping push." >&2
+      alert "this checkout and the remote share NO history (the remote was rewritten). Run '$0 recover', then reapply local-only changes by hand. Push skipped."
     fi
     return 0
   fi
@@ -73,19 +88,28 @@ push() {   # SessionStart: integrate other machines first, then publish
   # and are already public: check them anyway and log a flag for the next privacy audit.
   if [ "$before" != "$(git rev-parse HEAD)" ]; then
     git diff "$before"..HEAD | python3 "$REPO_DIR/claude/sync_privacy_check.py" diff \
-      || echo "dotfiles: incoming commits flagged ($before..$(git rev-parse --short HEAD), already public, see above): fix and push a correction." >&2
+      || alert "incoming commits flagged by the privacy check ($before..$(git rev-parse --short HEAD), already public, details in $LOG): fix and push a correction."
   fi
-  python3 "$REPO_DIR/claude/apply_settings.py" || echo "dotfiles: Claude settings not regenerated (see above)." >&2
+  python3 "$REPO_DIR/claude/apply_settings.py" || alert "Claude settings not regenerated (details in $LOG)."
   pull_only && return 0
   if [ -n "$(git log --oneline @{u}..HEAD)" ]; then
     local rc=0
     git diff @{u}..HEAD | python3 "$REPO_DIR/claude/sync_privacy_check.py" diff || rc=$?
     if [ "$rc" -ne 0 ]; then
-      echo "dotfiles: push skipped (privacy check, see above). Fix it, then fold the fix into the unpushed commits with 'git reset --soft @{u}' and commit again." >&2
+      alert "push skipped by the privacy check (details in $LOG). Fix it, then fold the fix into the unpushed commits with 'git reset --soft @{u}' and commit again."
       return 0
     fi
   fi
-  git push -q || echo "dotfiles: push failed (see above)." >&2
+  git push -q || alert "push failed (details in $LOG)."
+}
+
+# SessionStart (synchronous): its stdout goes into the session's context, so Claude raises it.
+# Cleared once shown; a problem that persists is recorded again by the next push run.
+alerts() {
+  [ -s "$ALERTS" ] || return 0
+  echo "Dotfiles auto-sync (claude/sync.sh) hit problems since the last session start. Tell the user:"
+  cat "$ALERTS"
+  rm -f "$ALERTS"
 }
 
 # The remote history was rewritten (e.g. to scrub content): park this checkout, then follow the remote.
@@ -113,6 +137,7 @@ recover() {
 
 case "${1:-}" in
   commit) commit ;;
+  alerts) alerts ;;
   recover) recover ;;
   # Hooks get 30s; the privacy check can take longer, so the hook only starts a detached run.
   push)   mkdir -p "$(dirname "$LOG")"; nohup "$0" push-now >>"$LOG" 2>&1 & ;;
