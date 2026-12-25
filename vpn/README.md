@@ -57,6 +57,16 @@ These are deliberate. Change them only with a reason, and record the change in t
    password, SSH enabled, and timezone for the home city. Disable Raspberry Pi Connect.
 2. Connect by cable. Reserve `<IP_LAN>` for the box in the gateway's DHCP settings.
 3. Update the system and enable automatic security updates (`unattended-upgrades`).
+   The default config only covers the Debian origins, which leaves out the kernel, firmware and
+   other packages from the Raspberry Pi repository. Add it (that repository has no separate
+   security channel, so all of its updates apply):
+   ```
+   sudo tee /etc/apt/apt.conf.d/52unattended-upgrades-rpi > /dev/null <<'EOF'
+   Unattended-Upgrade::Origins-Pattern {
+       "origin=Raspberry Pi Foundation,codename=${distro_codename}";
+   };
+   EOF
+   ```
 4. Install WireGuard and enable IP forwarding:
    ```
    sudo apt install -y wireguard
