@@ -18,7 +18,8 @@ domains, LAN addresses, peer list, DDNS token) live outside this repo, in a priv
 | `<DOMINIO_DDNS>` | DuckDNS subdomain for this home |
 | `<TOKEN_DDNS>` | DuckDNS token (secret, never in the repo) |
 | `<CHAVE_PUB_SERVIDOR>` | Public key of the Pi's WireGuard interface (not secret) |
-| `<IP_TUNEL>` | Tunnel address of an admin client (e.g. `10.8.0.2`) |
+| `<X>` | Second octet of this home's tunnel subnet, different in each home |
+| `<IP_TUNEL>` | Tunnel address of an admin client (e.g. `10.<X>.0.2`) |
 
 ## Box layout
 
@@ -29,8 +30,9 @@ domains, LAN addresses, peer list, DDNS token) live outside this repo, in a priv
   `100.64.0.0/10`, or the two addresses differ, the box cannot accept inbound connections.
 - Gateway: reserve `<IP_LAN>` for the box in DHCP, and forward **UDP 51820 to `<IP_LAN>`**.
   **Do not use DMZ.** DMZ exposes every port on the box.
-- Tunnel subnet: `10.8.0.0/24`. The server is `10.8.0.1`. Clients take the next free address.
-  Keep a list of assigned addresses in the private record.
+- Tunnel subnet: `10.<X>.0.0/24`, a different `<X>` for each home, because the same people and
+  devices use more than one of these VPNs. The server is `10.<X>.0.1`. Clients take the next free
+  address. Keep a list of assigned addresses in the private record.
 - The Pi has no IPv6 forwarding. Client configs send `::/0` to the tunnel, and the Pi drops that
   traffic. IPv6-only destinations will fail. Most sites fall back to IPv4.
 
@@ -66,11 +68,11 @@ These are deliberate. Change them only with a reason, and record the change in t
    sudo sh -c 'umask 077; wg genkey > /etc/wireguard/server_private.key'
    sudo sh -c 'wg pubkey < /etc/wireguard/server_private.key > /etc/wireguard/server_public.key'
    ```
-6. Create `/etc/wireguard/wg0.conf` (mode 600). Use the server address `10.8.0.1/24`,
+6. Create `/etc/wireguard/wg0.conf` (mode 600). Use the server address `10.<X>.0.1/24`,
    `ListenPort = 51820`, the private key, and the MASQUERADE rules on the outbound interface:
    ```
    [Interface]
-   Address = 10.8.0.1/24
+   Address = 10.<X>.0.1/24
    ListenPort = 51820
    PrivateKey = <kept on the box>
    PostUp = iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
@@ -112,7 +114,7 @@ sudo vi /etc/wireguard/wg0.conf
 [Peer]
 # <owner> - <device>
 PublicKey = <PUBLIC_KEY_OF_CLIENT>
-AllowedIPs = 10.8.0.<N>/32
+AllowedIPs = 10.<X>.0.<N>/32
 ```
 
 Apply the change without dropping existing sessions:
@@ -129,7 +131,7 @@ Give the client this configuration (the client's private key stays in its own ap
 ```
 [Interface]
 PrivateKey = <filled in by the app>
-Address = 10.8.0.<N>/32
+Address = 10.<X>.0.<N>/32
 DNS = 1.1.1.1
 
 [Peer]
@@ -165,9 +167,9 @@ Client on Linux with NetworkManager: import the file with
    The count must be at least 1. Check the keys belong to the right person.
 3. Allow SSH from that person's tunnel address only (they must already be a peer):
    ```
-   sudo ufw allow from 10.8.0.<N> to any port 22 proto tcp
+   sudo ufw allow from 10.<X>.0.<N> to any port 22 proto tcp
    ```
-4. Test from the person's device, with the tunnel up: `ssh <user>@10.8.0.1`.
+4. Test from the person's device, with the tunnel up: `ssh <user>@10.<X>.0.1`.
 5. The person should run `passwd` right after first login.
 
 ## Removing a client
