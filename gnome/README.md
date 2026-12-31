@@ -101,6 +101,22 @@ flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flat
 flatpak install flathub com.mattjakeman.ExtensionManager
 ```
 
+### Focus windows that ask for it (Grand Theft Focus)
+
+Without it, clicking a link in Ghostty opens the tab but leaves Firefox in the
+background, with a "Firefox is ready" notification.
+[Grand Theft Focus](https://extensions.gnome.org/extension/5410/grand-theft-focus/)
+focuses the window instead. It applies to every app, so a background window can
+take focus while I'm typing; disable it in Extension Manager if that gets in the
+way.
+
+```bash
+gdbus call --session --dest org.gnome.Shell.Extensions \
+  --object-path /org/gnome/Shell/Extensions \
+  --method org.gnome.Shell.Extensions.InstallRemoteExtension \
+  grand-theft-focus@zalckos.github.com
+```
+
 ## 4. Window controls: traffic lights on the left
 
 macOS puts close/minimize/maximize on the **left**:
