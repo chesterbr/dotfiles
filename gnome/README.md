@@ -57,6 +57,46 @@ shortcuts (copy/paste, tab switching, etc.) work like macOS.
   Trade-off: in Ghostty, left Option + letter, digit or punctuation is no longer
   Alt/Meta (e.g. `Option+B`/`F` in the shell; `Esc` then the key still works).
 
+- **VSCode shortcuts:** Toshy doesn't recognize VSCode's current window class, so
+  none of its VSCode shortcuts apply (in the integrated terminal, Ctrl+C doesn't
+  interrupt and Cmd+C does). Add this inside the
+  `SLICE_MARK_START: user_custom_lists` marks:
+
+  ```python
+  # VSCode's window class is now com.microsoft.VSCode, which Toshy's own list lacks.
+  vscodes.append("com[.]microsoft[.]vscode")
+  vscodeStr                       = toRgxStr(vscodes)
+  vscodes_and_remotes_Str         = toRgxStr(vscodes + remotes)
+  ```
+
+  Toshy then sends Ctrl+Insert for Cmd+C, which VSCode's terminal ignores on
+  Linux, so add this to VSCode's `keybindings.json`:
+
+  ```json
+  {
+      "key": "ctrl+insert",
+      "command": "workbench.action.terminal.copySelection",
+      "when": "terminalFocus && terminalTextSelected && isLinux"
+  }
+  ```
+
+- **Ctrl+D in the VSCode terminal:** Toshy treats all of VSCode as a GUI app and
+  turns physical Ctrl+D into Delete (as in macOS text fields), so it can't end a
+  shell or Claude Code. Add this inside the same `user_apps` marks, then run
+  `toshy-services-restart`:
+
+  ```python
+  keymap("User overrides: VSCode terminal", {
+      C("Super-d"):               C("C-d"),  # EOF in the integrated terminal
+  }, when = lambda ctx:
+      cnfg.screen_has_focus and
+      hmp_is_vscode(ctx)
+  )
+  ```
+
+  Trade-off: in the VSCode editor, Ctrl+D no longer deletes forward; it selects
+  the next occurrence, like Cmd+D.
+
 - **Wayland/GNOME dependency:** Toshy needs a shell extension to read the focused
   window. This machine uses **Window Calls Extended**
   (`window-calls-extended@hseliger.eu`) — install it via Extension Manager (§3)
