@@ -70,13 +70,20 @@ shortcuts (copy/paste, tab switching, etc.) work like macOS.
   ```
 
   Toshy then sends Ctrl+Insert for Cmd+C, which VSCode's terminal ignores on
-  Linux, so add this to VSCode's `keybindings.json`:
+  Linux, so add these to VSCode's `keybindings.json`:
 
   ```json
   {
       "key": "ctrl+insert",
       "command": "workbench.action.terminal.copySelection",
       "when": "terminalFocus && terminalTextSelected && isLinux"
+  },
+  // Claude Code has its own selection, which it copies with Ctrl+Shift+C
+  {
+      "key": "ctrl+insert",
+      "command": "workbench.action.terminal.sendSequence",
+      "args": { "text": "\u001b[99;6u" },
+      "when": "terminalFocus && terminalAltBufferActive && !terminalTextSelected && isLinux"
   }
   ```
 
