@@ -110,6 +110,15 @@ Durable, cross-context defaults for how I should work, on any machine and any pr
   notices that local files changed, usually another session's edits: don't read, diff or comment on
   them. A task that works on those files still takes the changes into account.
 
+**My GNOME desktop** (Linux)
+
+- A change to GNOME settings or Toshy that should survive a reinstall goes in the dotfiles repo:
+  `gnome/apply.sh` for settings (then run it), `gnome/toshy/` for Toshy, never only the live
+  system. Anything that can't be scripted goes in `gnome/README.md`.
+- After working on either, run `gnome/apply.sh --check`. It only covers what the script lists, so
+  also add anything new that we changed. If it shows a difference you didn't make, ask me which
+  side wins.
+
 **Model choice**
 
 - My default is Opus 5 (set 2026-10-03). It is a deliberate trade: I pay more per token on everyday

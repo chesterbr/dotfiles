@@ -20,6 +20,11 @@
     ~/.config/ghostty/config:
         path: ghostty/config
         create: true
+    ~/.config/toshy-blocks:
+        path: gnome/toshy
+        create: true
+        # Outside ~/.config/toshy, which Toshy's installer replaces on upgrades
+        if: test -d ~/.config/toshy
     ~/bin:
         path: bin/
         create: true

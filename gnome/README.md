@@ -4,14 +4,40 @@ Tweaks that make an Ubuntu **GNOME desktop** feel like macOS. These only make
 sense on a graphical GNOME session — **not** on Mac, Windows, or headless/remote
 Linux boxes — so they live here instead of in `./install`.
 
-Most of it is reproducible with `gsettings`, but a few pieces (Toshy, the manual
-Firefox toolbar toggle) need a human. Apply it by hand, or point Claude Code at
-this file:
+[`apply.sh`](apply.sh) sets the GNOME settings from this repo, and makes Toshy
+load my blocks in [`toshy/`](toshy/):
+
+```bash
+gnome/apply.sh          # apply (safe to run again)
+gnome/apply.sh --check  # only show differences
+```
+
+Settings go one way, from the repo to the machine: to keep a change made in a
+GUI, copy it into `apply.sh`, or the next run reverts it.
+
+## New machine
+
+Point Claude Code at this file:
 
 > Set up the Mac-like GNOME desktop per `gnome/README.md` on this machine.
 
-The values below are what's actually configured on my machine (captured with
-`gsettings`), not generic suggestions — so they should reproduce the setup 1:1.
+Do these in order. "Me" steps need a password, a dialog or a click, so Claude
+asks for them and waits.
+
+| # | Who | Step |
+| --- | --- | --- |
+| 1 | Me | `./install` from the repo root (sudo) |
+| 2 | Me | Install GNOME Tweaks and Extension Manager (§3, sudo) |
+| 3 | Claude, me | Claude requests Window Calls Extended (§2) and Grand Theft Focus (§3); I accept each dialog |
+| 4 | Me | Run Toshy's bootstrap (§2, interactive) |
+| 5 | Me | `./install` again, now that Toshy exists, to link its blocks |
+| 6 | Claude | `gnome/apply.sh`, then `gnome/apply.sh --check` |
+| 7 | Me, Claude | Ghostty as the terminal (§7): I run the sudo commands, Claude the rest |
+| 8 | Claude | VSCode keybindings (§2), if VSCode is installed |
+| 9 | Claude, me | Firefox theme ([runbook](firefox/README.md)); I turn off the Title Bar |
+| 10 | Me | Log out and back in, then try the shortcuts in a GUI app and a terminal |
+
+The WhiteSur theme (§4) is optional: skip it unless I ask.
 
 ---
 
@@ -36,38 +62,21 @@ shortcuts (copy/paste, tab switching, etc.) work like macOS.
   et al.), autostart entries, and `~/.local/bin/toshy-*` scripts. Config ends up
   in `~/.config/toshy`; the tray/GUI is `toshy-gui`. Installed versions here:
   config `2026.06.21`, keymapper `xwaykeyz 1.23.3` (check with `toshy-versions`).
+- **My blocks:** `./install` links `~/.config/toshy-blocks` to
+  [`toshy/`](toshy/), and `apply.sh` replaces whatever is between each pair of
+  `SLICE_MARK` comments of the same name in `~/.config/toshy/toshy_config.py`
+  with a line that loads that file. The marks survive Toshy upgrades. After
+  editing a block (or pulling a change), run `toshy-services-restart`.
 - **Left Option accents in Ghostty:** Toshy's "Level3 via Left Alt" overlay
   (on by default) lets the left Option type accents and symbols like the right
-  one, but skips every terminal. To extend it to Ghostty, add this inside the
-  `SLICE_MARK_START: user_apps` marks in `~/.config/toshy/toshy_config.py`, then
-  run `toshy-services-restart`:
-
-  ```python
-  try:
-      setup_level3_combos_via_left_alt(
-          when = lambda ctx:
-              ctx_ovl_level3_left_alt and
-              cnfg.screen_has_focus and
-              hmp_is_term_ghostty(ctx)
-      )
-  except NameError:
-      pass
-  ```
+  one, but skips every terminal. My `user_apps` block extends it to Ghostty.
 
   Trade-off: in Ghostty, left Option + letter, digit or punctuation is no longer
   Alt/Meta (e.g. `Option+B`/`F` in the shell; `Esc` then the key still works).
 
 - **VSCode shortcuts:** Toshy doesn't recognize VSCode's current window class, so
   none of its VSCode shortcuts apply (in the integrated terminal, Ctrl+C doesn't
-  interrupt and Cmd+C does). Add this inside the
-  `SLICE_MARK_START: user_custom_lists` marks:
-
-  ```python
-  # VSCode's window class is now com.microsoft.VSCode, which Toshy's own list lacks.
-  vscodes.append("com[.]microsoft[.]vscode")
-  vscodeStr                       = toRgxStr(vscodes)
-  vscodes_and_remotes_Str         = toRgxStr(vscodes + remotes)
-  ```
+  interrupt and Cmd+C does). My `user_custom_lists` block adds the class.
 
   Toshy then sends Ctrl+Insert for Cmd+C, which VSCode's terminal ignores on
   Linux, so add these to VSCode's `keybindings.json`:
@@ -89,17 +98,7 @@ shortcuts (copy/paste, tab switching, etc.) work like macOS.
 
 - **Ctrl+D in the VSCode terminal:** Toshy treats all of VSCode as a GUI app and
   turns physical Ctrl+D into Delete (as in macOS text fields), so it can't end a
-  shell or Claude Code. Add this inside the same `user_apps` marks, then run
-  `toshy-services-restart`:
-
-  ```python
-  keymap("User overrides: VSCode terminal", {
-      C("Super-d"):               C("C-d"),  # EOF in the integrated terminal
-  }, when = lambda ctx:
-      cnfg.screen_has_focus and
-      hmp_is_vscode(ctx)
-  )
-  ```
+  shell or Claude Code. My `user_apps` block passes it through.
 
   Trade-off: in the VSCode editor, Ctrl+D no longer deletes forward; it selects
   the next occurrence, like Cmd+D.
@@ -108,32 +107,19 @@ shortcuts (copy/paste, tab switching, etc.) work like macOS.
   window. This machine uses **Window Calls Extended**
   (`window-calls-extended@hseliger.eu`) — install it via Extension Manager (§3)
   and enable it, or Toshy's setup will prompt for it.
-- **Mac keyboard layout** (optional — Toshy does the real work; kept for parity):
-
-  ```bash
-  gsettings set org.gnome.desktop.input-sources sources "[('xkb', 'us+mac')]"
-  ```
+- **Mac keyboard layout** (optional, Toshy does the real work; kept for parity):
+  `apply.sh` selects `us+mac`.
 
 - **External Ergodox EZ:** Toshy types keyboards per-device and adapts its
   modifier remapping to each. The MacBook's built-in keyboard matches its
   `Apple` list, but the Ergodox matches nothing and falls through to the
   `Windows` default — which swaps Alt↔Super so the key *innermost* to the
   spacebar acts as Cmd. My [Oryx layout](../keyboards/README.md) already puts
-  Cmd/Super in the Mac position, so that swap flips Cmd and Option. Fix is to
-  declare it an Apple keyboard in `~/.config/toshy/toshy_config.py`, inside the
-  `SLICE_MARK_START: kbtype_override` marks so it survives Toshy upgrades:
-
-  ```python
-  keyboards_UserCustom_dct = {
-      # Exact match (casefolded), not regex — hence both names it exposes
-      'ZSA Technology Labs Ergodox EZ': 'Apple',
-      'ZSA Technology Labs Ergodox EZ Keyboard': 'Apple',
-  }
-  ```
-
-  Then `systemctl --user restart toshy-config.service`. Device names come from
-  `toshy-devices` (or `grep Name /proc/bus/input/devices`) — check them if a
-  firmware flash renames the board.
+  Cmd/Super in the Mac position, so that swap flips Cmd and Option. My
+  `kbtype_override` block declares it an Apple keyboard. It matches exact device
+  names, which come from `toshy-devices` (or
+  `grep Name /proc/bus/input/devices`): check them if a firmware flash renames
+  the board.
 
 ## 3. GNOME Tweaks + Extension Manager
 
@@ -166,11 +152,7 @@ gdbus call --session --dest org.gnome.Shell.Extensions \
 
 ## 4. Window controls: traffic lights on the left
 
-macOS puts close/minimize/maximize on the **left**:
-
-```bash
-gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:'
-```
+macOS puts close/minimize/maximize on the **left**, and so does `apply.sh`.
 
 This sets the *placement* for native GNOME apps. The colored-circle look in the
 browser is handled by the Firefox theme (§1).
@@ -180,7 +162,7 @@ browser is handled by the Firefox theme (§1).
 For actual macOS-style colored window buttons across native apps, install the
 [WhiteSur](https://github.com/vinceliuice/WhiteSur-gtk-theme) GTK theme. This is
 what's on disk here (installed to `~/.themes`), though **it is not currently the
-active theme — `Yaru-blue-dark` is** — so treat it as available, not applied:
+active theme — `Yaru-blue` is**, so treat it as available, not applied:
 
 ```bash
 git clone https://github.com/vinceliuice/WhiteSur-gtk-theme.git ~/code/vinceliuice/WhiteSur-gtk-theme
@@ -197,71 +179,28 @@ gsettings set org.gnome.desktop.interface gtk-theme 'WhiteSur-Dark'
 ## 5. Dock: bottom + auto-hiding, like the macOS Dock
 
 Ubuntu's built-in dock (`ubuntu-dock@ubuntu.com`) uses the Dash-to-Dock schema.
-The keys that move it to the bottom and make it auto-hide:
+`apply.sh` moves it to the bottom and makes it auto-hide. `extend-height false`
+is what makes it a compact, centered, macOS-style dock floating at the bottom
+rather than a bar spanning the whole screen edge (`always-center-icons` keeps the
+icons centered if that ever gets flipped back).
 
-```bash
-S=org.gnome.shell.extensions.dash-to-dock
-gsettings set $S dock-position 'BOTTOM'
-gsettings set $S dock-fixed false        # let it hide instead of reserving space
-gsettings set $S autohide true
-gsettings set $S intellihide true
-gsettings set $S intellihide-mode 'ALL_WINDOWS'
-gsettings set $S extend-height false     # size the dock to its icons + center it (not a full-width bar)
-gsettings set $S always-center-icons true  # center icons if you ever flip extend-height back on
-```
-
-> `extend-height false` is what makes it a compact, centered, macOS-style dock
-> floating at the bottom rather than a bar spanning the whole screen edge.
-
-The commands above are self-contained — they set every key outright, so they
-don't depend on Ubuntu's vendor defaults and reproduce the dock reliably on a
-fresh box. (A raw `dconf dump` of this path is *not* a good substitute: it only
-records keys changed from this machine's defaults — here just `dock-position`,
-`dock-fixed`, `extend-height`, `always-center-icons` — and silently leans on the
-next box having the same Ubuntu defaults for `autohide`/`intellihide`.)
+It sets every key outright, so it doesn't depend on Ubuntu's vendor defaults.
+(That's also why it isn't a `dconf dump` of this path, which only records keys
+changed from this machine's defaults and silently leans on the next box having
+the same ones for `autohide`/`intellihide`.)
 
 ## 6. Trackpad (Apple bcm5974 clickpad)
 
-This is an old Apple **bcm5974** clickpad — the whole surface is one physical
-button. Two concerns: taps, and how physical clicks map to buttons.
+This is an old Apple **bcm5974** clickpad: the whole surface is one physical
+button. `apply.sh` sets it up like a Mac trackpad:
 
-**No tap-to-click.** Taps turn light touches into clicks, firing accidental
-clicks when you mean to reposition or drag — only a physical press should click.
-Also disable tap-and-drag (a tap-then-hold starting a drag):
+- **Tap to click** is on.
+- **Tap-and-drag** (a tap-then-hold starting a drag) is off.
+- **Right-click:** click or tap with two fingers (`click-method 'fingers'`).
 
-```bash
-gsettings set org.gnome.desktop.peripherals.touchpad tap-to-click false
-gsettings set org.gnome.desktop.peripherals.touchpad tap-and-drag false
-```
-
-**Physical clicks via button areas.** libinput's *software button areas* make
-the bottom corners behave like real buttons:
-
-```bash
-gsettings set org.gnome.desktop.peripherals.touchpad click-method 'areas'
-```
-
-- **Left-click:** press the main area / bottom-left.
-- **Right-click:** press the **bottom-right corner** (macOS secondary click).
-- **Drag:** press-drag with one finger, or press-hold the bottom-left corner
-  with your thumb and move another finger. The corner-hold works because a
-  finger resting in a button area isn't counted toward pointer/scroll fingers —
-  a property only clickpads with `INPUT_PROP_BUTTONPAD` get.
-
-`mouse-button-modifier` is left empty (`''`) on purpose: Toshy maps physical
+`mouse-button-modifier` is left empty on purpose: Toshy maps physical
 Control→Super in GUI apps, so GNOME's default `<Super>`+drag window-move would
 turn a Ctrl+drag into a window move.
-
-```bash
-gsettings set org.gnome.desktop.wm.preferences mouse-button-modifier ''
-```
-
-> Earlier this machine used an evdev daemon (`ctrl-rightclick/`) for *Ctrl+press
-> = right-click* (macOS Ctrl-click). It was removed in favor of `areas`: the
-> daemon had to strip the clickpad's `INPUT_PROP_BUTTONPAD` property to inject a
-> right-button, which disables software button areas — and with them the
-> press-anywhere-and-drag-with-a-second-finger gesture. The bottom-right corner
-> replaces it as the secondary click.
 
 ## 7. Terminal: Ghostty (default, and the only one in search)
 
@@ -292,17 +231,8 @@ update-desktop-database ~/.local/share/applications
 ```
 
 **Cmd+Return for fullscreen:** Ghostty sees Cmd and Ctrl as the same modifier
-here, so add this inside the `SLICE_MARK_START: user_apps` marks in
-`~/.config/toshy/toshy_config.py`, then run `toshy-services-restart`:
-
-```python
-keymap("User overrides: Ghostty fullscreen", {
-    C("RC-Enter"):              C("C-Alt-Shift-Enter"),     # Toggle fullscreen
-}, when = lambda ctx:
-    cnfg.screen_has_focus and
-    hmp_is_term_ghostty(ctx)
-)
-```
+here, so my Toshy `user_apps` block sends it as a chord that Ghostty's config
+binds.
 
 (Search may take a moment or a re-login to drop Ptyxis. `~/.inputrc` in the repo
 root also teaches bash's readline to treat Shift+Enter as a newline.)
@@ -343,60 +273,31 @@ modmap is gated `not ctx_app_is_terminal`):
 
 ### 8a. Shortcuts
 
-```bash
-TA=org.gnome.shell.extensions.tiling-assistant
-gsettings set $TA tile-left-half           "['<Super>Left', '<Super>KP_4', '<Super><Alt>Left']"
-gsettings set $TA tile-right-half          "['<Super>Right', '<Super>KP_6', '<Super><Alt>Right']"
-gsettings set $TA tile-top-half            "['<Super>KP_8', '<Super><Alt>Up']"
-gsettings set $TA tile-bottom-half         "['<Super>KP_2', '<Super><Alt>Down']"
-gsettings set $TA tile-maximize            "['<Super>Up', '<Super>KP_5', '<Super><Alt>Return']"
-gsettings set $TA tile-topleft-quarter     "['<Super>KP_7', '<Super><Alt>u']"
-gsettings set $TA tile-topright-quarter    "['<Super>KP_9', '<Super><Alt>i']"
-gsettings set $TA tile-bottomleft-quarter  "['<Super>KP_1', '<Super><Alt>j']"
-gsettings set $TA tile-bottomright-quarter "['<Super>KP_3', '<Super><Alt>k']"
-gsettings set $TA center-window            "['<Super><Alt>c']"
-
-# Move to other display is plain GNOME, not the extension. <Super><Shift> arrows
-# are the stock binding, kept; the <Super><Alt><Control> one is the Magnet parity.
-gsettings set org.gnome.desktop.wm.keybindings move-to-monitor-left  "['<Super><Shift>Left', '<Super><Alt><Control>Left']"
-gsettings set org.gnome.desktop.wm.keybindings move-to-monitor-right "['<Super><Shift>Right', '<Super><Alt><Control>Right']"
-```
+`apply.sh` binds the table above on Tiling Assistant's schema, keeping its stock
+bindings alongside. Move to other display is plain GNOME, not the extension:
+`<Super><Shift>` arrows are the stock binding, kept, and the
+`<Super><Alt><Control>` one is the Magnet parity.
 
 ### 8b. Conflicts that must be cleared
 
 `shift-overview-up`/`-down` ship on `<Super><Alt>Up`/`Down` and win over the
-tiling shortcuts — the symptom is top half working while **bottom half silently
-does nothing**. (It's the app-grid zoom; unused here.)
-
-```bash
-gsettings set org.gnome.shell.keybindings shift-overview-up   "@as []"
-gsettings set org.gnome.shell.keybindings shift-overview-down "@as []"
-```
+tiling shortcuts: the symptom is top half working while **bottom half silently
+does nothing**. (It's the app-grid zoom; unused here.) `apply.sh` clears both.
 
 `switch-to-workspace-left`/`right` also have to give up their `<Super><Alt>`
-arrows — the exact combo Magnet wants. They keep `<Super>Page_Up`/`Down` and
+arrows, the exact combo Magnet wants. They keep `<Super>Page_Up`/`Down` and
 `<Control><Alt>` arrows, the latter being physical `Cmd`+`Option`+arrow.
-
-```bash
-gsettings set org.gnome.desktop.wm.keybindings switch-to-workspace-left  "['<Super>Page_Up', '<Super>KP_Prior', '<Control><Alt>Left']"
-gsettings set org.gnome.desktop.wm.keybindings switch-to-workspace-right "['<Super>Page_Down', '<Super>KP_Next', '<Control><Alt>Right']"
-```
 
 ### 8c. Behavior: make it act like Magnet
 
 Out of the box Tiling Assistant is more opinionated than Magnet. Magnet moves
-exactly the window you asked for and ignores everything else:
+exactly the window you asked for and ignores everything else, so `apply.sh` turns
+off:
 
-```bash
-TA=org.gnome.shell.extensions.tiling-assistant
-# Tiling popup: after tiling, offers other windows to fill the free space, and
-# swallows the next keypress. Very confusing when driving purely by keyboard.
-gsettings set $TA enable-tiling-popup false
-# Tile groups: makes tiling adapt to already-tiled neighbours instead of just
-# taking the half/quarter asked for, and raises tiled windows together.
-gsettings set $TA disable-tile-groups true
-gsettings set $TA enable-raise-tile-group false
-```
+- **Tiling popup:** after tiling, it offers other windows to fill the free space,
+  and swallows the next keypress. Very confusing when driving purely by keyboard.
+- **Tile groups:** they make tiling adapt to already-tiled neighbours instead of
+  just taking the half/quarter asked for, and raise tiled windows together.
 
 ### 8d. Toshy keymap (required — the bindings alone don't work)
 
@@ -409,97 +310,16 @@ Two problems gsettings cannot solve:
 2. In terminals the modmap is disabled, so `Ctrl` never becomes `Super` and GNOME
    never sees the combos at all.
 
-Both are fixed by claiming the combos earlier in the chain. Add this inside the
-`SLICE_MARK_START: user_apps` marks in `~/.config/toshy/toshy_config.py`, in the
-`User hardware keys` keymap — that slice is evaluated before the overrides,
-xwaykeyz is first-match-wins, and the marks survive Toshy upgrades:
+Both are fixed by claiming the combos earlier in the chain, in the
+`User hardware keys` keymap of my [`user_apps` block](toshy/user_apps.py). That
+slice is evaluated before the overrides and xwaykeyz is first-match-wins.
 
-```python
-    # GUI apps  - Ctrl is modmapped to Super, so pass the combo through intact.
-    C("Super-Alt-Left"):        tile_half("Left"),
-    C("Super-Alt-Right"):       tile_half("Right"),
-    C("Super-Alt-Up"):          tile_other("Super-Alt-Up"),         # Top half
-    C("Super-Alt-Down"):        tile_other("Super-Alt-Down"),       # Bottom half
-    C("Super-Alt-U"):           tile_other("Super-Alt-U"),          # Top-left quarter
-    C("Super-Alt-I"):           tile_other("Super-Alt-I"),          # Top-right quarter
-    C("Super-Alt-J"):           tile_other("Super-Alt-J"),          # Bottom-left quarter
-    C("Super-Alt-K"):           tile_other("Super-Alt-K"),          # Bottom-right quarter
-    C("Super-Alt-C"):           tile_other("Super-Alt-C"),          # Center window
-    C("Super-Alt-Enter"):       tile_other("Super-Alt-Enter"),      # Maximize
-    # Terminals - GUI modmap is disabled there, so Ctrl arrives as Ctrl.
-    C("LC-Alt-Left"):           tile_half("Left"),
-    C("LC-Alt-Right"):          tile_half("Right"),
-    C("LC-Alt-Up"):             tile_other("Super-Alt-Up"),
-    C("LC-Alt-Down"):           tile_other("Super-Alt-Down"),
-    C("LC-Alt-U"):              tile_other("Super-Alt-U"),
-    C("LC-Alt-I"):              tile_other("Super-Alt-I"),
-    C("LC-Alt-J"):              tile_other("Super-Alt-J"),
-    C("LC-Alt-K"):              tile_other("Super-Alt-K"),
-    C("LC-Alt-C"):              tile_other("Super-Alt-C"),
-    C("LC-Alt-Enter"):          tile_other("Super-Alt-Enter"),
-    C("LC-Alt-RC-Left"):        C("Super-Alt-C-Left"),      # Move to left display
-    C("LC-Alt-RC-Right"):       C("Super-Alt-C-Right"),     # Move to right display
-```
-
-`tile_half` and `tile_other` go right above that `keymap(...)`, inside the same
-marks. They copy Magnet's "press again to jump to the next display": repeating
-`Ctrl`+`Option`+`←`/`→` on a window moves it to the display on that side (it
-keeps the same half, re-tiled to fit the new display). Toshy can't see where a
-window is, only the last half it sent it to, so after dragging one with the
-mouse, press the other arrow and then the one you want.
-
-```python
-_last_half_by_window = {}
-
-def _focused_window_id():
-    try:
-        out = subprocess.run(
-            ['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell',
-             '--object-path', '/org/gnome/Shell/Extensions/WindowsExt',
-             '--method', 'org.gnome.Shell.Extensions.WindowsExt.FocusID'],
-            capture_output=True, text=True, timeout=0.5, check=True).stdout
-    except (OSError, subprocess.SubprocessError):
-        return None
-    window_id = out.strip("(),'\n")
-    return window_id or None
-
-def tile_half(side):
-    def _tile_half():
-        window_id = _focused_window_id()
-        if window_id and _last_half_by_window.get(window_id) == side:
-            # Re-tile on the new display: a half only refits if it changes,
-            # so go through the other one. Same result if there's no display.
-            other = "Left" if side == "Right" else "Right"
-            return [C("Super-Alt-C-" + side), sleep(0.2),
-                    C("Super-Alt-" + other), sleep(0.1),
-                    C("Super-Alt-" + side)]
-        _last_half_by_window[window_id] = side
-        return C("Super-Alt-" + side)
-    return _tile_half
-
-def tile_other(combo):
-    """Any other tiling shortcut makes the window forget its half."""
-    def _tile_other():
-        _last_half_by_window.pop(_focused_window_id(), None)
-        return C(combo)
-    return _tile_other
-```
-
-Then `systemctl --user restart toshy-config.service`.
+`tile_half` in the same block copies Magnet's "press again to jump to the next
+display": repeating `Ctrl`+`Option`+`←`/`→` on a window moves it to the display
+on that side (it keeps the same half, re-tiled to fit the new display). Toshy
+can't see where a window is, only the last half it sent it to, so after dragging
+one with the mouse, press the other arrow and then the one you want.
 
 **Always test in both a GUI app and a terminal.** They take different code paths,
 and a change can work in one while doing nothing in the other — that asymmetry is
 the single biggest time sink in this section.
-
----
-
-### Re-capturing after future changes
-
-If you tweak more of these later, refresh the values here from the live system:
-
-```bash
-gsettings get org.gnome.desktop.input-sources sources
-gsettings get org.gnome.desktop.wm.preferences button-layout
-gsettings list-recursively org.gnome.shell.extensions.dash-to-dock
-gnome-extensions list --enabled
-```
