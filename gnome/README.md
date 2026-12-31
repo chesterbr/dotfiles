@@ -397,9 +397,9 @@ xwaykeyz is first-match-wins, and the marks survive Toshy upgrades:
 `tile_half` and `tile_other` go right above that `keymap(...)`, inside the same
 marks. They copy Magnet's "press again to jump to the next display": repeating
 `Ctrl`+`Option`+`←`/`→` on a window moves it to the display on that side (it
-keeps the same half). Toshy can't see where a window is, only the last half it
-sent it to, so after dragging one with the mouse, press the other arrow and then
-the one you want.
+keeps the same half, re-tiled to fit the new display). Toshy can't see where a
+window is, only the last half it sent it to, so after dragging one with the
+mouse, press the other arrow and then the one you want.
 
 ```python
 _last_half_by_window = {}
@@ -420,7 +420,12 @@ def tile_half(side):
     def _tile_half():
         window_id = _focused_window_id()
         if window_id and _last_half_by_window.get(window_id) == side:
-            return C("Super-Alt-C-" + side)
+            # Re-tile on the new display: a half only refits if it changes,
+            # so go through the other one. Same result if there's no display.
+            other = "Left" if side == "Right" else "Right"
+            return [C("Super-Alt-C-" + side), sleep(0.2),
+                    C("Super-Alt-" + other), sleep(0.1),
+                    C("Super-Alt-" + side)]
         _last_half_by_window[window_id] = side
         return C("Super-Alt-" + side)
     return _tile_half
