@@ -353,23 +353,68 @@ xwaykeyz is first-match-wins, and the marks survive Toshy upgrades:
 
 ```python
     # GUI apps  - Ctrl is modmapped to Super, so pass the combo through intact.
-    C("Super-Alt-Left"):        C("Super-Alt-Left"),        # Tile left half
-    C("Super-Alt-Right"):       C("Super-Alt-Right"),       # Tile right half
-    C("Super-Alt-Up"):          C("Super-Alt-Up"),          # Tile top half
-    C("Super-Alt-Down"):        C("Super-Alt-Down"),        # Tile bottom half
+    C("Super-Alt-Left"):        tile_half("Left"),
+    C("Super-Alt-Right"):       tile_half("Right"),
+    C("Super-Alt-Up"):          tile_other("Super-Alt-Up"),         # Top half
+    C("Super-Alt-Down"):        tile_other("Super-Alt-Down"),       # Bottom half
+    C("Super-Alt-U"):           tile_other("Super-Alt-U"),          # Top-left quarter
+    C("Super-Alt-I"):           tile_other("Super-Alt-I"),          # Top-right quarter
+    C("Super-Alt-J"):           tile_other("Super-Alt-J"),          # Bottom-left quarter
+    C("Super-Alt-K"):           tile_other("Super-Alt-K"),          # Bottom-right quarter
+    C("Super-Alt-C"):           tile_other("Super-Alt-C"),          # Center window
+    C("Super-Alt-Enter"):       tile_other("Super-Alt-Enter"),      # Maximize
     # Terminals - GUI modmap is disabled there, so Ctrl arrives as Ctrl.
-    C("LC-Alt-Left"):           C("Super-Alt-Left"),        # Tile left half
-    C("LC-Alt-Right"):          C("Super-Alt-Right"),       # Tile right half
-    C("LC-Alt-Up"):             C("Super-Alt-Up"),          # Tile top half
-    C("LC-Alt-Down"):           C("Super-Alt-Down"),        # Tile bottom half
-    C("LC-Alt-U"):              C("Super-Alt-U"),           # Tile top-left quarter
-    C("LC-Alt-I"):              C("Super-Alt-I"),           # Tile top-right quarter
-    C("LC-Alt-J"):              C("Super-Alt-J"),           # Tile bottom-left quarter
-    C("LC-Alt-K"):              C("Super-Alt-K"),           # Tile bottom-right quarter
-    C("LC-Alt-C"):              C("Super-Alt-C"),           # Center window
-    C("LC-Alt-Enter"):          C("Super-Alt-Enter"),       # Maximize
+    C("LC-Alt-Left"):           tile_half("Left"),
+    C("LC-Alt-Right"):          tile_half("Right"),
+    C("LC-Alt-Up"):             tile_other("Super-Alt-Up"),
+    C("LC-Alt-Down"):           tile_other("Super-Alt-Down"),
+    C("LC-Alt-U"):              tile_other("Super-Alt-U"),
+    C("LC-Alt-I"):              tile_other("Super-Alt-I"),
+    C("LC-Alt-J"):              tile_other("Super-Alt-J"),
+    C("LC-Alt-K"):              tile_other("Super-Alt-K"),
+    C("LC-Alt-C"):              tile_other("Super-Alt-C"),
+    C("LC-Alt-Enter"):          tile_other("Super-Alt-Enter"),
     C("LC-Alt-RC-Left"):        C("Super-Alt-C-Left"),      # Move to left display
     C("LC-Alt-RC-Right"):       C("Super-Alt-C-Right"),     # Move to right display
+```
+
+`tile_half` and `tile_other` go right above that `keymap(...)`, inside the same
+marks. They copy Magnet's "press again to jump to the next display": repeating
+`Ctrl`+`Option`+`←`/`→` on a window moves it to the display on that side (it
+keeps the same half). Toshy can't see where a window is, only the last half it
+sent it to, so after dragging one with the mouse, press the other arrow and then
+the one you want.
+
+```python
+_last_half_by_window = {}
+
+def _focused_window_id():
+    try:
+        out = subprocess.run(
+            ['gdbus', 'call', '--session', '--dest', 'org.gnome.Shell',
+             '--object-path', '/org/gnome/Shell/Extensions/WindowsExt',
+             '--method', 'org.gnome.Shell.Extensions.WindowsExt.FocusID'],
+            capture_output=True, text=True, timeout=0.5, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    window_id = out.strip("(),'\n")
+    return window_id or None
+
+def tile_half(side):
+    def _tile_half():
+        window_id = _focused_window_id()
+        if window_id and _last_half_by_window.get(window_id) == side:
+            return C("Super-Alt-C-" + side)
+        _last_half_by_window[window_id] = side
+        return C("Super-Alt-" + side)
+    return _tile_half
+
+def tile_other(combo):
+    """Any other tiling shortcut makes the window forget its half."""
+    def _tile_other():
+        _last_half_by_window.pop(_focused_window_id(), None)
+        return C(combo)
+    return _tile_other
 ```
 
 Then `systemctl --user restart toshy-config.service`.
